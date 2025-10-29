@@ -5,7 +5,7 @@ dotenv.config();
 import mongoose,{model,Schema} from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { string } from "zod";
+import { any, string } from "zod";
 
 // mongoose.connect("mongodb+srv://priyasingh:Priya2030@cluster0.78prwph.mongodb.net/");
 
@@ -33,6 +33,33 @@ const UserSchema =  new Schema({
     timestamps:true//adds created,updated automatically
 });
 
+//content schema
+
+const ContentSchema = new Schema({
+    link: {type:string},
+    title:{type:string},
+    tags:[{type:mongoose.Types.ObjectId,ref:"tag"}],
+    userId:[{
+        type:mongoose.Types.ObjectId,
+        ref:"User",
+        required:true
+    }]
+
+},{
+    timestamps:true
+})
+
+//link schema
+
+const LinkSchema=new Schema({
+    hash:{type:string,required:true,unique:true},
+    userId:{type:string,ref:"user",required:true,unique:true},
+    title:{type:string,default:"my shared brain"},
+    description:{type:string,default:""}
+},{
+    timestamps:true
+})
+
 //password hashing
 
 UserSchema.pre('save',async function(next){
@@ -59,3 +86,5 @@ export const AuthService={
 };
 
 export const UserModel = model("user",UserSchema);
+export const ContentModel= model("content",ContentSchema);
+export const LinkModel=model("Links",LinkSchema);

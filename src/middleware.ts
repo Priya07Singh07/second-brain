@@ -1,5 +1,8 @@
 import type { Request, Response, NextFunction } from 'express';
-import {z,ZodError} from 'zod';
+import {z} from 'zod';
+import jwt from 'jsonwebtoken';
+
+const JWT_SECRET = process.env.JWT_SECRET;
 
 //zod validation
 
@@ -42,3 +45,54 @@ export const validateSignupInput = (req:Request,res: Response, next: NextFunctio
         });
     }
 };
+
+export const validateSigninInput = (req:Request,res:Response,next:NextFunction)=>{
+    try{
+        const result= signinSchema.safeParse(req.body);
+
+        if(!result.success){
+            const firstError= result.error.issues;
+            return res.status(411).json({
+                message:firstError,
+            });
+        }
+        next();
+
+    }catch(e){
+        console.error('validation middleware error:',Error);
+        return res.status(500).json({
+            message:'internal server during validation'
+        });
+
+    }
+};
+
+//authrequest for token
+export interface AuthRequest extends Request {
+  user?: { userId: string; username: string };
+}
+
+export const authenticationToken= (req:AuthRequest,res:Response,next:NextFunction)=>{
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+
+    if(!token){
+        return res.status(40).json({
+            message:'access token required'
+        });
+    }
+
+    try{
+        const decoded = jwt.verify(token, JWT_SECRET as string) as unknown as{userId: string,username:string};
+        req.user= decoded;
+        next();
+
+
+    }catch(e){
+        return res.status(403).json({
+            message:'invalid or expired token'
+        });
+
+    }
+;
+}
